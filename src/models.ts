@@ -8,6 +8,7 @@ import type { Api, Model } from "@earendil-works/pi-ai";
  *  `resolveModel` returns the first partial match, so `"opus"` resolves to the first opus
  *  entry listed here and `"fable"` to the first fable entry. */
 export const MODEL_IDS_IN_ORDER = [
+	"claude-opus-5-6",
 	"claude-opus-5-5",
 	"claude-opus-5",
 	"claude-fable-5-1",
@@ -15,6 +16,7 @@ export const MODEL_IDS_IN_ORDER = [
 	"claude-opus-4-8",
 	"claude-opus-4-7",
 	"claude-opus-4-6",
+	"claude-sonnet-5-6",
 	"claude-sonnet-5-5",
 	"claude-sonnet-5",
 	"claude-sonnet-4-6",
@@ -46,9 +48,43 @@ const DEFAULT_THINKING_LEVEL_MAPS: Record<string, Model<Api>["thinkingLevelMap"]
  * merely until the latest pi-ai does, or older compatible Pi installs silently lose it.
  */
 const PI_AI_FALLBACK_MODELS: Record<string, SourceModel> = {
+	"claude-opus-5-6": {
+		id: "claude-opus-5-6",
+		name: "Claude Opus 5.6",
+		reasoning: true,
+		input: ["text", "image"],
+		contextWindow: ONE_M_CONTEXT,
+		maxTokens: 128_000,
+		thinkingLevelMap: {
+			off: null,
+			minimal: null,
+			low: "low",
+			medium: "medium",
+			high: "high",
+			xhigh: "xhigh",
+			max: "max",
+		},
+	},
 	"claude-opus-5-5": {
 		id: "claude-opus-5-5",
 		name: "Claude Opus 5.5",
+		reasoning: true,
+		input: ["text", "image"],
+		contextWindow: ONE_M_CONTEXT,
+		maxTokens: 128_000,
+		thinkingLevelMap: {
+			off: null,
+			minimal: null,
+			low: "low",
+			medium: "medium",
+			high: "high",
+			xhigh: "xhigh",
+			max: "max",
+		},
+	},
+	"claude-sonnet-5-6": {
+		id: "claude-sonnet-5-6",
+		name: "Claude Sonnet 5.6",
 		reasoning: true,
 		input: ["text", "image"],
 		contextWindow: ONE_M_CONTEXT,
@@ -172,7 +208,9 @@ export interface ClaudeCodeRuntimeModel {
  */
 export function claudeCodeMaxOutputTokens(model: Pick<SourceModel, "id" | "maxTokens">): number {
 	switch (model.id) {
+		case "claude-opus-5-6":
 		case "claude-opus-5-5":
+		case "claude-sonnet-5-6":
 		case "claude-sonnet-5-5":
 		case "claude-haiku-5-5":
 			return Math.min(model.maxTokens, 128_000);
@@ -194,9 +232,11 @@ export function claudeCodeMaxOutputTokens(model: Pick<SourceModel, "id" | "maxTo
  */
 export function resolveClaudeCodeRuntimeModel(modelId: string, settings: LongContextSettings): ClaudeCodeRuntimeModel {
 	switch (modelId) {
-		// The 5.5 models have native 1M windows, confirmed by the subscription probe.
+		// The 5.5 and 5.6 models have native 1M windows, confirmed by the subscription probe.
 		// Unlike entitlement-dependent models they need no suffix.
+		case "claude-opus-5-6":
 		case "claude-opus-5-5":
+		case "claude-sonnet-5-6":
 		case "claude-sonnet-5-5":
 		case "claude-haiku-5-5":
 			return { cliModelId: modelId, contextWindow: ONE_M_CONTEXT };

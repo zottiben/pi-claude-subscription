@@ -76,7 +76,12 @@ describe("buildModels", () => {
 		assert.equal(fable.name, "Claude Fable 5.1");
 	});
 
-	for (const [id, name] of [["claude-sonnet-5-5", "Claude Sonnet 5.5"], ["claude-haiku-5-5", "Claude Haiku 5.5"]]) {
+	for (const [id, name] of [
+		["claude-opus-5-6", "Claude Opus 5.6"],
+		["claude-sonnet-5-6", "Claude Sonnet 5.6"],
+		["claude-sonnet-5-5", "Claude Sonnet 5.5"],
+		["claude-haiku-5-5", "Claude Haiku 5.5"],
+	]) {
 		it(`registers ${name} without an upstream catalogue entry`, () => {
 			const model = buildModels([]).find((m) => m.id === id);
 			assert.ok(model);
@@ -124,7 +129,7 @@ describe("claudeCodeMaxOutputTokens", () => {
 		assert.equal(claudeCodeMaxOutputTokens(source("claude-opus-5-5", { maxTokens: 128_000 })), 128_000);
 	});
 
-	for (const id of ["claude-sonnet-5-5", "claude-haiku-5-5"]) {
+	for (const id of ["claude-opus-5-6", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
 		it(`reserves the served 128K output budget for ${id}, capped by model metadata`, () => {
 			assert.equal(claudeCodeMaxOutputTokens(source(id, { maxTokens: 128_000 })), 128_000);
 			assert.equal(claudeCodeMaxOutputTokens(source(id, { maxTokens: 32_000 })), 32_000);
@@ -151,7 +156,7 @@ describe("resolveClaudeCodeRuntimeModel", () => {
 		}
 	});
 
-	for (const id of ["claude-sonnet-5-5", "claude-haiku-5-5"]) {
+	for (const id of ["claude-opus-5-6", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
 		it(`gives native-1M ${id} 1M on every plan, without a suffix`, () => {
 			for (const settings of [PRO, MAX, PRO_EXTRA, { ...MAX, longContextExtraUsage: true }]) {
 				assert.deepEqual(resolveClaudeCodeRuntimeModel(id, settings), {
@@ -160,7 +165,7 @@ describe("resolveClaudeCodeRuntimeModel", () => {
 				assert.equal(claudeCodeModelId({ id }, settings), id);
 				const registered = applyLongContext(buildModels([]), settings).find((m) => m.id === id);
 				assert.equal(registered?.contextWindow, ONE_M_CONTEXT);
-				assert.match(registered?.name ?? "", /5\.5 1M$/);
+				assert.match(registered?.name ?? "", /5\.[56] 1M$/);
 			}
 		});
 	}
@@ -256,15 +261,17 @@ describe("resolveModel", () => {
 	const models = MODEL_IDS_IN_ORDER.map((id) => ({ id }));
 
 	it("resolves a bare family name to the first entry in picker order", () => {
-		assert.equal(resolveModel(models, "opus")?.id, "claude-opus-5-5");
-		assert.equal(resolveModel(models, "sonnet")?.id, "claude-sonnet-5-5");
+		assert.equal(resolveModel(models, "opus")?.id, "claude-opus-5-6");
+		assert.equal(resolveModel(models, "sonnet")?.id, "claude-sonnet-5-6");
 		assert.equal(resolveModel(models, "haiku")?.id, "claude-haiku-5-5");
 	});
 
 	it("still resolves an explicit older id", () => {
+		assert.equal(resolveModel(models, "claude-opus-5-5")?.id, "claude-opus-5-5");
 		assert.equal(resolveModel(models, "claude-opus-5")?.id, "claude-opus-5");
 		assert.equal(resolveModel(models, "claude-opus-4-8")?.id, "claude-opus-4-8");
 		assert.equal(resolveModel(models, "opus-4-7")?.id, "claude-opus-4-7");
+		assert.equal(resolveModel(models, "claude-sonnet-5-5")?.id, "claude-sonnet-5-5");
 		assert.equal(resolveModel(models, "claude-sonnet-5")?.id, "claude-sonnet-5");
 		assert.equal(resolveModel(models, "claude-haiku-4-5")?.id, "claude-haiku-4-5");
 	});

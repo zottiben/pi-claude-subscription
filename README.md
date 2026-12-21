@@ -3,7 +3,7 @@
 Use your **Claude subscription** as a model provider inside [pi](https://pi.dev), via the
 [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript).
 
-Pick `claude-subscription/claude-opus-5-5` (and friends) with `/model`.
+Pick `claude-subscription/claude-opus-5-6` (and friends) with `/model`.
 Turns run through Claude Code, but every tool call flows back through pi's TUI, so it
 behaves like any other pi provider. This extension provides model access, not review
 or delegation tools.
@@ -20,7 +20,7 @@ TypeScript throughout, `strict` mode, no build step — pi loads the `.ts` sourc
 From GitHub (no npm account needed):
 
 ```
-pi install git:github.com/zottiben/pi-claude-subscription@v0.5.0
+pi install git:github.com/zottiben/pi-claude-subscription@v0.6.0
 ```
 
 Or from a local checkout, which is also the best way to develop — the path is referenced
@@ -64,6 +64,7 @@ Use `/model` and pick one of:
 
 | Model | Context |
 |---|---|
+| `claude-subscription/claude-opus-5-6` | 1M |
 | `claude-subscription/claude-opus-5-5` | 1M |
 | `claude-subscription/claude-opus-5` | 1M |
 | `claude-subscription/claude-fable-5-1` | 1M |
@@ -71,6 +72,7 @@ Use `/model` and pick one of:
 | `claude-subscription/claude-opus-4-8` | 1M |
 | `claude-subscription/claude-opus-4-7` | 1M |
 | `claude-subscription/claude-opus-4-6` | 200K, or 1M on Max / with extra usage |
+| `claude-subscription/claude-sonnet-5-6` | 1M |
 | `claude-subscription/claude-sonnet-5-5` | 1M |
 | `claude-subscription/claude-sonnet-5` | 1M |
 | `claude-subscription/claude-sonnet-4-6` | 200K, or 1M with extra usage |
@@ -84,13 +86,14 @@ timeout to match Claude Code, since pi's bash has none.
 Your `AGENTS.md` and pi's skills block are forwarded into Claude Code's system prompt, with
 pi-specific paths rewritten to their Claude Code equivalents.
 
-**1M context.** Opus 5.5, Opus 5, Opus 4.7 and 4.8, Fable 5.1, Fable 5, Sonnet 5.5,
-Sonnet 5 and Haiku 5.5 get 1M by default. Opus 4.6 needs a Max plan or Extra Usage;
-Sonnet 4.6 needs Extra Usage on any plan. Set `provider.plan` and
+**1M context.** Opus 5.6 and 5.5, Opus 5, Opus 4.7 and 4.8, Fable 5.1, Fable 5,
+Sonnet 5.6 and 5.5, Sonnet 5 and Haiku 5.5 get 1M by default. Opus 4.6 needs a Max plan
+or Extra Usage; Sonnet 4.6 needs Extra Usage on any plan. Set `provider.plan` and
 `provider.longContextExtraUsage` accordingly, see [Configuration](#configuration). The
 window registered with pi always matches what the extension actually requests. The provider
 signals auto-compaction before Claude Code's served output headroom is exhausted (128K for
-Opus, Sonnet and Haiku 5.5), rather than waiting for the last 16K of the advertised window.
+Opus and Sonnet 5.6, and Opus, Sonnet and Haiku 5.5), rather than waiting for the last 16K
+of the advertised window.
 
 ## Configuration
 
@@ -184,11 +187,12 @@ entry wins as soon as it exists. Keep the fallback until the package's minimum s
 pi-ai version includes the model; then delete it rather than leave two sources of truth.
 
 A model can also need a newer Claude Code than the pinned
-`@anthropic-ai/claude-agent-sdk` bundles (Haiku 5.5 needs v2.1.293+, Sonnet 5.5 needs
-v2.1.284+, Opus 5.5 needs v2.1.280+, and Fable 5.1 needs v2.1.255+). SDK `0.3.x` bundles
-Claude Code `2.1.x`; this release uses SDK 0.3.300. Bump the SDK in the same change,
-or the id is rejected at runtime. This does not apply when
-`provider.pathToClaudeCodeExecutable` points at your own
+`@anthropic-ai/claude-agent-sdk` bundles (Opus 5.6 and Sonnet 5.6 need v2.1.354+, Haiku
+5.5 needs v2.1.293+, Sonnet 5.5 needs v2.1.284+, Opus 5.5 needs v2.1.280+, and Fable 5.1
+needs v2.1.255+). SDK `0.3.x` bundles Claude Code `2.1.x`; this release uses SDK 0.3.354.
+Bump the SDK in the same change. An older Claude Code can reject the id, or serve it with
+generic limits: v2.1.300 served bare Opus 5.6 and Sonnet 5.6 with 200K context and 32K
+output. This does not apply when `provider.pathToClaudeCodeExecutable` points at your own
 CLI, where that binary's version is what counts.
 
 ## Releasing

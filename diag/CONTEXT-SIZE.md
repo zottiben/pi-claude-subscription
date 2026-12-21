@@ -24,6 +24,27 @@ config so it measures the same Claude Code version as the provider.
 
 ## Measurements
 
+**2026-12-22**, Claude Agent SDK 0.3.354 with bundled Claude Code 2.1.354,
+subscription OAuth (`ANTHROPIC_API_KEY` unset), no executable override.
+
+| requested id | served context | max output | served model |
+|---|---|---|---|
+| `claude-opus-5-6` | 1M | 128K | `claude-opus-5-6` |
+| `claude-opus-5-6[1m]` | 1M | 128K | `claude-opus-5-6` |
+| `claude-sonnet-5-6` | 1M | 128K | `claude-sonnet-5-6` |
+| `claude-sonnet-5-6[1m]` | 1M | 128K | `claude-sonnet-5-6` |
+
+Both use the bare id: Anthropic specifies native 1M context for
+[Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/overview) and
+[Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview), and the
+subscription probe confirms it without an entitlement suffix. `supportedModels()` reports
+`low`, `medium`, `high`, `xhigh`, and `max` effort with `supportsThinkingOff: false`, the
+same controls as the 5.5 models, and resolves the `opus` and `sonnet` aliases to 5.6.
+
+The same probe against SDK 0.3.300 (Claude Code 2.1.300), which predates both models,
+served the bare ids with 200K context and 32K output, and `[1m]` with 1M context and 32K
+output. Claude Code 2.1.354 is the first version that serves their published limits.
+
 **2026-10-15**, Claude Agent SDK 0.3.300 with bundled Claude Code 2.1.300,
 subscription OAuth (`ANTHROPIC_API_KEY` unset), no executable override.
 
@@ -126,9 +147,9 @@ Pro with credits off. That is why those two stay gated behind `plan` and
 
 ## Note on max output tokens
 
-The probe also reports `maxOutputTokens`: 128K for Opus, Sonnet and Haiku 5.5, 64K for
-most earlier models, and 32K for Sonnet 4.6 and Haiku 4.5. Pi's default compaction reserve
-is only 16K, while the extension cannot send a smaller max-tokens value to Claude Code.
-The provider therefore
-uses these served budgets to signal compaction pressure once raw usage leaves insufficient
-output room; see `claudeCodeMaxOutputTokens()` and `updateUsage()`.
+The probe also reports `maxOutputTokens`: 128K for Opus and Sonnet 5.6 and for Opus,
+Sonnet and Haiku 5.5, 64K for most earlier models, and 32K for Sonnet 4.6 and Haiku 4.5.
+Pi's default compaction reserve is only 16K, while the extension cannot send a smaller
+max-tokens value to Claude Code. The provider therefore uses these served budgets to
+signal compaction pressure once raw usage leaves insufficient output room; see
+`claudeCodeMaxOutputTokens()` and `updateUsage()`.

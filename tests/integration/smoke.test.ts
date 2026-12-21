@@ -79,17 +79,19 @@ describe("extension registration", { timeout: TIMEOUT_MS }, () => {
 
 	it("registers the 1M context window where the plan allows it", async () => {
 		const { stdout } = await runPi(["--list-models", "claude-subscription"]);
+		assert.match(stdout, /claude-opus-5-6\s+1M/, "Opus 5.6 always gets 1M");
 		assert.match(stdout, /claude-opus-5-5\s+1M/, "Opus 5.5 always gets 1M");
 		assert.match(stdout, /claude-opus-5\s+1M/, "Opus 5 always gets 1M");
 		assert.match(stdout, /claude-fable-5-1\s+1M/, "Fable 5.1 always gets 1M");
 		assert.match(stdout, /claude-opus-4-8\s+1M/, "Opus 4.8 always gets 1M");
+		assert.match(stdout, /claude-sonnet-5-6\s+1M/, "Sonnet 5.6 always gets 1M");
 		assert.match(stdout, /claude-sonnet-5-5\s+1M/, "Sonnet 5.5 always gets 1M");
 		assert.match(stdout, /claude-haiku-5-5\s+1M/, "Haiku 5.5 always gets 1M");
 		assert.match(stdout, /claude-haiku-4-5\s+200K/, "Haiku 4.5 stays at 200K");
 	});
 });
 
-for (const id of ["claude-haiku-4-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+for (const id of ["claude-haiku-4-5", "claude-opus-5-6", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
 	describe(`provider turn (${id})`, { timeout: TIMEOUT_MS }, () => {
 		it("completes a plain turn", async () => {
 			const { stdout, code } = await runPi([
