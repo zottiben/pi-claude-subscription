@@ -101,6 +101,18 @@ describe("buildModels", () => {
 		});
 	}
 
+	it("registers Claude Fable 5.2 with pi-ai's Fable thinking map", () => {
+		const model = buildModels([]).find((m) => m.id === "claude-fable-5-2");
+		assert.ok(model, "Fable 5.2 should be registered without a pi-ai entry");
+		assert.equal(model.name, "Claude Fable 5.2");
+		assert.equal(model.reasoning, true);
+		assert.deepEqual(model.input, ["text", "image"]);
+		assert.equal(model.contextWindow, ONE_M_CONTEXT);
+		assert.equal(model.maxTokens, 128_000);
+		assert.deepEqual(model.thinkingLevelMap, { off: null, xhigh: "xhigh", max: "max" });
+		assert.equal(buildOne("claude-fable-5-2", { name: "From pi-ai" })?.name, "From pi-ai");
+	});
+
 	it("prefers pi-ai's entries over local fallbacks once pi-ai ships the ids", () => {
 		const built = buildModels([
 			source("claude-opus-5-5", { name: "Opus from pi-ai" }),
@@ -129,7 +141,7 @@ describe("claudeCodeMaxOutputTokens", () => {
 		assert.equal(claudeCodeMaxOutputTokens(source("claude-opus-5-5", { maxTokens: 128_000 })), 128_000);
 	});
 
-	for (const id of ["claude-opus-5-6", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+	for (const id of ["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
 		it(`reserves the served 128K output budget for ${id}, capped by model metadata`, () => {
 			assert.equal(claudeCodeMaxOutputTokens(source(id, { maxTokens: 128_000 })), 128_000);
 			assert.equal(claudeCodeMaxOutputTokens(source(id, { maxTokens: 32_000 })), 32_000);
@@ -143,6 +155,7 @@ describe("claudeCodeMaxOutputTokens", () => {
 
 	it("caps other and unknown models at the measured 64K default", () => {
 		assert.equal(claudeCodeMaxOutputTokens(source("claude-opus-5", { maxTokens: 128_000 })), 64_000);
+		assert.equal(claudeCodeMaxOutputTokens(source("claude-fable-5-1", { maxTokens: 128_000 })), 64_000);
 		assert.equal(claudeCodeMaxOutputTokens(source("claude-future", { maxTokens: 128_000 })), 64_000);
 	});
 });
@@ -156,7 +169,7 @@ describe("resolveClaudeCodeRuntimeModel", () => {
 		}
 	});
 
-	for (const id of ["claude-opus-5-6", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+	for (const id of ["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
 		it(`gives native-1M ${id} 1M on every plan, without a suffix`, () => {
 			for (const settings of [PRO, MAX, PRO_EXTRA, { ...MAX, longContextExtraUsage: true }]) {
 				assert.deepEqual(resolveClaudeCodeRuntimeModel(id, settings), {
@@ -165,7 +178,7 @@ describe("resolveClaudeCodeRuntimeModel", () => {
 				assert.equal(claudeCodeModelId({ id }, settings), id);
 				const registered = applyLongContext(buildModels([]), settings).find((m) => m.id === id);
 				assert.equal(registered?.contextWindow, ONE_M_CONTEXT);
-				assert.match(registered?.name ?? "", /5\.[56] 1M$/);
+				assert.match(registered?.name ?? "", /5\.\d 1M$/);
 			}
 		});
 	}
@@ -277,8 +290,8 @@ describe("resolveModel", () => {
 	});
 
 	// "fable" follows Claude Code's own alias, which resolves to the newest Fable.
-	it("resolves the fable family to Fable 5.1", () => {
-		assert.equal(resolveModel(models, "fable")?.id, "claude-fable-5-1");
+	it("resolves the fable family to Fable 5.2", () => {
+		assert.equal(resolveModel(models, "fable")?.id, "claude-fable-5-2");
 	});
 
 	// claude-fable-5 is a prefix of claude-fable-5-1, which sorts earlier, so a purely
@@ -286,6 +299,7 @@ describe("resolveModel", () => {
 	it("prefers an exact id over an earlier entry it is a prefix of", () => {
 		assert.equal(resolveModel(models, "claude-fable-5")?.id, "claude-fable-5");
 		assert.equal(resolveModel(models, "claude-fable-5-1")?.id, "claude-fable-5-1");
+		assert.equal(resolveModel(models, "claude-fable-5-2")?.id, "claude-fable-5-2");
 	});
 
 	it("matches an exact id case-insensitively", () => {

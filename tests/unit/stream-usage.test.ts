@@ -49,7 +49,7 @@ describe("updateUsage context pressure", () => {
 		assert.ok(turn.usage.totalTokens > model.contextWindow - 16_384, "Pi should compact before another Claude turn");
 	});
 
-	for (const id of ["claude-opus-5-6", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+	for (const id of ["claude-opus-5-6", "claude-fable-5-2", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
 		it(`signals pressure at the 128K output boundary for ${id}`, () => {
 			const turn = output();
 			const newModel = { ...model, id };

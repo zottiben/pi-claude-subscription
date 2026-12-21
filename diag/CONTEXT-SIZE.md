@@ -24,6 +24,24 @@ config so it measures the same Claude Code version as the provider.
 
 ## Measurements
 
+**2026-12-22**, Fable 5.2, Claude Agent SDK 0.3.354 with bundled Claude Code 2.1.354,
+subscription OAuth (`ANTHROPIC_API_KEY` unset), no executable override.
+
+| requested id | served context | max output | served model |
+|---|---|---|---|
+| `claude-fable-5-2` | 1M | 128K | `claude-fable-5-2` |
+| `claude-fable-5-2[1m]` | 1M | 128K | `claude-fable-5-2` |
+| `claude-fable-5-1` | 1M | 64K | `claude-fable-5-1` |
+| `claude-fable-5-1[1m]` | 1M | 64K | `claude-fable-5-1` |
+
+Fable 5.2 uses the bare id: Anthropic specifies native 1M context for
+[Fable 5.2](https://platform.claude.com/docs/en/models/fable-5-2/overview), and the
+subscription probe confirms it without an entitlement suffix. Fable 5.1 keeps its suffix and
+the default 64K output budget. In this probe `supportedModels()` still listed Fable 5.1 as
+its `fable` entry, so it gave no effort levels for 5.2. A real Pi turn at each thinking level
+sent `low`, `low`, `medium`, `high`, `xhigh`, and `max` effort for `minimal` to `max`, and
+Claude Code accepted all of them. The local fallback uses pi-ai 1.11's Fable thinking map.
+
 **2026-12-22**, Claude Agent SDK 0.3.354 with bundled Claude Code 2.1.354,
 subscription OAuth (`ANTHROPIC_API_KEY` unset), no executable override.
 
@@ -147,9 +165,9 @@ Pro with credits off. That is why those two stay gated behind `plan` and
 
 ## Note on max output tokens
 
-The probe also reports `maxOutputTokens`: 128K for Opus and Sonnet 5.6 and for Opus,
-Sonnet and Haiku 5.5, 64K for most earlier models, and 32K for Sonnet 4.6 and Haiku 4.5.
-Pi's default compaction reserve is only 16K, while the extension cannot send a smaller
-max-tokens value to Claude Code. The provider therefore uses these served budgets to
-signal compaction pressure once raw usage leaves insufficient output room; see
-`claudeCodeMaxOutputTokens()` and `updateUsage()`.
+The probe also reports `maxOutputTokens`: 128K for Opus and Sonnet 5.6, Fable 5.2, and
+Opus, Sonnet and Haiku 5.5, 64K for most earlier models including Fable 5.1, and 32K for
+Sonnet 4.6 and Haiku 4.5. Pi's default compaction reserve is only 16K, while the extension
+cannot send a smaller max-tokens value to Claude Code. The provider therefore uses these
+served budgets to signal compaction pressure once raw usage leaves insufficient output
+room; see `claudeCodeMaxOutputTokens()` and `updateUsage()`.

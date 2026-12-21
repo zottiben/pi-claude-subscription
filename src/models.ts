@@ -11,6 +11,7 @@ export const MODEL_IDS_IN_ORDER = [
 	"claude-opus-5-6",
 	"claude-opus-5-5",
 	"claude-opus-5",
+	"claude-fable-5-2",
 	"claude-fable-5-1",
 	"claude-fable-5",
 	"claude-opus-4-8",
@@ -134,6 +135,15 @@ const PI_AI_FALLBACK_MODELS: Record<string, SourceModel> = {
 			max: "max",
 		},
 	},
+	"claude-fable-5-2": {
+		id: "claude-fable-5-2",
+		name: "Claude Fable 5.2",
+		reasoning: true,
+		input: ["text", "image"],
+		contextWindow: ONE_M_CONTEXT,
+		maxTokens: 128_000,
+		thinkingLevelMap: { off: null, xhigh: "xhigh", max: "max" },
+	},
 	"claude-fable-5-1": {
 		id: "claude-fable-5-1",
 		name: "Claude Fable 5.1",
@@ -210,6 +220,7 @@ export function claudeCodeMaxOutputTokens(model: Pick<SourceModel, "id" | "maxTo
 	switch (model.id) {
 		case "claude-opus-5-6":
 		case "claude-opus-5-5":
+		case "claude-fable-5-2":
 		case "claude-sonnet-5-6":
 		case "claude-sonnet-5-5":
 		case "claude-haiku-5-5":
@@ -232,10 +243,11 @@ export function claudeCodeMaxOutputTokens(model: Pick<SourceModel, "id" | "maxTo
  */
 export function resolveClaudeCodeRuntimeModel(modelId: string, settings: LongContextSettings): ClaudeCodeRuntimeModel {
 	switch (modelId) {
-		// The 5.5 and 5.6 models have native 1M windows, confirmed by the subscription probe.
-		// Unlike entitlement-dependent models they need no suffix.
+		// The 5.5, 5.6 and Fable 5.2 models have native 1M windows, confirmed by the
+		// subscription probe. Unlike entitlement-dependent models they need no suffix.
 		case "claude-opus-5-6":
 		case "claude-opus-5-5":
+		case "claude-fable-5-2":
 		case "claude-sonnet-5-6":
 		case "claude-sonnet-5-5":
 		case "claude-haiku-5-5":
