@@ -13,6 +13,8 @@ import type { QueryContext } from "./query-state.js";
 import { MCP_SERVER_NAME, MCP_TOOL_PREFIX } from "./skills.js";
 import { jsonSchemaToZodShape } from "./typebox-to-zod.js";
 
+const CLAUDE_CODE_MAX_INLINE_RESULT_CHARS = 500_000;
+
 /** Claude Code's built-in tool names mapped to pi's equivalents. */
 const SDK_TO_PI_TOOL_NAME: Record<string, string> = {
 	read: "read", write: "write", edit: "edit", bash: "bash",
@@ -117,6 +119,7 @@ export function buildMcpServers(
 		name: tool.name,
 		description: tool.description,
 		inputSchema: jsonSchemaToZodShape(tool.parameters),
+		_meta: { "anthropic/maxResultSizeChars": CLAUDE_CODE_MAX_INLINE_RESULT_CHARS },
 		handler: async (): Promise<McpResult> => {
 			const toolCallId = queryCtx.turnToolCallIds[queryCtx.nextHandlerIdx++];
 			if (!toolCallId) {

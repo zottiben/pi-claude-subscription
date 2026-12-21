@@ -10,8 +10,8 @@ import { describe, it } from "node:test";
 import type { Tool, TranscriptContext } from "@earendil-works/pi-ai";
 import type { McpResult } from "../../src/extract-tool-results.js";
 import { QueryContext } from "../../src/query-state.js";
-import { mapToolArgs, mapToolName, resolveMcpTools } from "../../src/tool-bridge.js";
-import { MCP_TOOL_PREFIX } from "../../src/skills.js";
+import { buildMcpServers, mapToolArgs, mapToolName, resolveMcpTools } from "../../src/tool-bridge.js";
+import { MCP_SERVER_NAME, MCP_TOOL_PREFIX } from "../../src/skills.js";
 
 describe("mapToolName", () => {
 	it("maps Claude Code built-ins to pi names", () => {
@@ -51,6 +51,37 @@ describe("resolveMcpTools", () => {
 
 		assert.deepEqual(resolved.mcpTools, [tool]);
 		assert.equal(resolved.customToolNameToSdk.get("read"), `${MCP_TOOL_PREFIX}read`);
+	});
+});
+
+describe("buildMcpServers", () => {
+	// pi's read and bash results reach 50KB, while Claude Code saves an undeclared MCP
+	// result over 50,000 characters to a file and shows the model only a preview.
+	it("lists every bridged tool with Claude Code's largest inline result size", async () => {
+		const tools = ["read", "bash"].map((name) => ({
+			name,
+			description: name,
+			parameters: { type: "object", properties: {} },
+		}) as Tool);
+		const server = buildMcpServers(tools, new QueryContext())?.[MCP_SERVER_NAME];
+		assert.ok(server);
+
+		let reply: (message: unknown) => void = () => {};
+		const replied = new Promise<unknown>((resolve) => { reply = resolve; });
+		const transport: { onmessage?: (message: unknown) => void; start(): Promise<void>; close(): Promise<void>; send(message: unknown): Promise<void> } = {
+			async start() {},
+			async close() {},
+			async send(message) { reply(message); },
+		};
+		await server.instance.connect(transport);
+		transport.onmessage?.({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
+
+		const listed = (await replied) as { result: { tools: { name: string; _meta?: Record<string, unknown> }[] } };
+		assert.deepEqual(
+			listed.result.tools.map((tool) => [tool.name, tool._meta?.["anthropic/maxResultSizeChars"]]),
+			[["read", 500_000], ["bash", 500_000]],
+		);
+		await server.instance.close();
 	});
 });
 

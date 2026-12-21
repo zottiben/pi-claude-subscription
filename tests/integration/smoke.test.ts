@@ -10,7 +10,8 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -109,6 +110,22 @@ for (const id of ["claude-haiku-4-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) 
 		});
 	});
 }
+
+// pi's read and bash tools return up to 50KB, while Claude Code saves an undeclared MCP
+// result over 50,000 characters to a file and shows the model only a 2KB preview.
+describe("large tool results", { timeout: TIMEOUT_MS }, () => {
+	it("keeps a full-size pi tool result inline for the model", async () => {
+		const rows = Array.from({ length: 1_800 }, (_, i) => `row ${String(i + 1).padStart(4, "0")} ${randomBytes(10).toString("hex")}`);
+		const file = join(sessionDir, "large.txt");
+		writeFileSync(file, `${rows.join("\n")}\n`);
+		const { stdout, code } = await runPi([
+			"--no-session", "--model", MODEL,
+			"-p", `Call the read tool exactly once on ${file}, with no offset or limit, and call no other tool. Then reply with only the token on row 1500.`,
+		]);
+		assert.equal(code, 0);
+		assert.match(stdout, new RegExp(rows[1_499].split(" ")[2]), "row 1500 lies beyond the preview");
+	});
+});
 
 describe("session continuity", { timeout: TIMEOUT_MS }, () => {
 	it("carries history across turns, so Claude Code sees the conversation", async () => {
